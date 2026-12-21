@@ -17,6 +17,7 @@
 - [Home Assistant Repository](#home-assistant-repository)
   - [CI](#ci-1)
   - [Repository Updater](#repository-updater)
+- [pull_request](#pull_request)
 - [pull_request_target](#pull_request_target)
 - [Python (build)](#python-build)
   - [Inputs](#inputs)
@@ -170,7 +171,29 @@ jobs:
       UPDATER_TOKEN: ${{ secrets.HASS_UPDATER_TOKEN }}
 ```
 
+## pull_request
+
+- Assigns the author of a pull request to the pull request.
+- Enforce a branch naming convention.
+- Apply labels to PR.
+
+```yaml
+name: pull_request
+
+on:
+  pull_request:
+
+jobs:
+  workflows:
+    permissions:
+      pull-requests: write
+    uses: finleyfamily/workflows/.github/workflows/pull_request.yml@master
+```
+
 ## pull_request_target
+
+> [!WARNING] DEPRECATED
+> Will be removed soon. Use [pull_request](#pull_request) instead.
 
 - Assigns the author of a pull request to the pull request.
 - Enforce a branch naming convention.
