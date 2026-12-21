@@ -1,0 +1,68 @@
+name: pull_request
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      no-labels:
+        default: false
+        description: >
+          Whether to disable autolabeler to apply labels to the pull request.
+          If release-drafter.yml exists, autolabeler will still apply labels based on its configuration.
+        required: false
+        type: boolean
+
+jobs:
+  info:
+    name: Output useful information
+    runs-on: ubuntu-latest
+    outputs:
+      has-release-drafter-config: ${{ steps.inspect-files.outputs.has-release-drafter-config }}
+    steps:
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: ℹ️ Inspect files
+        id: inspect-files
+        run: |
+          if [[ -f .github/release-drafter.yml ]]; then
+            echo "has-release-drafter-config=true" >> "${GITHUB_OUTPUT}";
+          else
+            echo "has-release-drafter-config=false" >> "${GITHUB_OUTPUT}";
+          fi
+  assign-author-to-pr:
+    name: Assign Author to PR
+    if: ${{ !endswith(github.actor, '[bot]') && (github.event.action == 'opened' || github.event.action == 'reopened') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: technote-space/assign-author@v1  # cspell:ignore technote
+  enforce-branch-name:
+    name: Enforce Branch Name
+    runs-on: ubuntu-latest
+    steps:
+      - name: 💂 Enforce Branch Name
+        uses: finleyfamily/action-enforce-branch-name@v1.0.4
+        with:
+          allowed_prefixes: >-
+            bugfix,chore,dependabot,deps,docs,feat,feature,fix,hotfix,
+            maint,maintain,maintenance,release,renovate,snyk
+  label-pr:
+    name: ✏️ Label PR
+    if: |
+      (
+        inputs.no-labels == false ||
+        needs.info.outputs.has-release-drafter-config == 'true'
+      ) &&
+      (
+        github.event.action == 'opened' ||
+        github.event.action == 'reopened' ||
+        github.event.action == 'synchronize'
+      )
+    needs: info
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚀 Run Release Drafter
+        uses: release-drafter/release-drafter/autolabeler@v8
